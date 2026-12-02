@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 1.34.0
-License: MIT
+License: Apache-2.0
 License URI: https://opensource.org/license/mit
 Donate link: https://buymeacoffee.com/echo.of.the.strings
 

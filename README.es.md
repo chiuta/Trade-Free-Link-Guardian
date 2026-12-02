@@ -99,7 +99,7 @@ No hay compilación. Para desarrollo: `wp-content/plugins/trade-free-link-guardi
 
 ## Licencia
 
-MIT (véase `LICENSE`).
+Apache-2.0 (véase `LICENSE`).
 
 ## Autor
 

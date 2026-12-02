@@ -99,7 +99,7 @@ Nincs build. Fejlesztéshez: `wp-content/plugins/trade-free-link-guardian/` + eg
 
 ## Licenc
 
-MIT (lásd `LICENSE`).
+Apache-2.0 (lásd `LICENSE`).
 
 ## Szerző
 

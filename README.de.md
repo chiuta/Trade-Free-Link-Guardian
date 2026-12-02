@@ -99,7 +99,7 @@ Es gibt keinen Build. Für die Entwicklung: `wp-content/plugins/trade-free-link-
 
 ## Lizenz
 
-MIT (siehe `LICENSE`).
+Apache-2.0 (siehe `LICENSE`).
 
 ## Autor
 

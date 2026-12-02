@@ -99,7 +99,7 @@ Non c'è build. Per lo sviluppo: `wp-content/plugins/trade-free-link-guardian/` 
 
 ## Licenza
 
-MIT (vedi `LICENSE`).
+Apache-2.0 (vedi `LICENSE`).
 
 ## Autore
 

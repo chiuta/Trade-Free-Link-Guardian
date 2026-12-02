@@ -114,7 +114,7 @@ There is no build. For development: `wp-content/plugins/trade-free-link-guardian
 
 ## License
 
-MIT (see `LICENSE`).
+Apache-2.0 (see `LICENSE`).
 
 ## Author
 

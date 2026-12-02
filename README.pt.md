@@ -99,7 +99,7 @@ Não há compilação. Para desenvolvimento: `wp-content/plugins/trade-free-link
 
 ## Licença
 
-MIT (veja `LICENSE`).
+Apache-2.0 (veja `LICENSE`).
 
 ## Autor
 

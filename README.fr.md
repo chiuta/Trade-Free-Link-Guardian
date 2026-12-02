@@ -99,7 +99,7 @@ Il n'y a pas de build. Pour le développement : `wp-content/plugins/trade-free-l
 
 ## Licence
 
-MIT (voir `LICENSE`).
+Apache-2.0 (voir `LICENSE`).
 
 ## Auteur
 

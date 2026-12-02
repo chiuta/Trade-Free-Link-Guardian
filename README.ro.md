@@ -114,7 +114,7 @@ Nu există build. Pentru dezvoltare: `wp-content/plugins/trade-free-link-guardia
 
 ## Licență
 
-MIT (vezi `LICENSE`).
+Apache-2.0 (vezi `LICENSE`).
 
 ## Autor
 
