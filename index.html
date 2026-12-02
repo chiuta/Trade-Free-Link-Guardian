@@ -9645,7 +9645,7 @@ function buildReport() {
       h('tbody', null, rows.map(function (r) { return h('tr', null, r.map(function (c) { return h('td', {text: String(c)}); })); })));
   }
   rp.append(h('h1', {text: t('rep.h')}),
-    h('p', {text: t('rep.gen') + ': ' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC / ' + t('rep.tool') + ': Trade-Free Link Guardian ' + VERSION + ' (MIT)'}),
+    h('p', {text: t('rep.gen') + ': ' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC / ' + t('rep.tool') + ': Trade-Free Link Guardian ' + VERSION + ' (Apache-2.0)'}),
     h('p', {text: t('rep.note')}),
     h('h2', {text: t('rep.sources')}),
     table([t('in.h'), 'type', t('st.links')], S.sources.map(function (s) { return [s.name, s.kind, s.links]; })),
