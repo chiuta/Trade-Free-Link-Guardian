@@ -3,7 +3,7 @@
  * Plugin Name:       Trade-Free Link Guardian
  * Plugin URI:        https://trom.tf/
  * Description:       Finds broken links across your posts, pages, menus and widgets, then fixes what can be fixed deterministically (protocol/www swaps, permanent redirects, renamed slugs) and gives you a one-click path to resolve the rest. Runs entirely on this server: no SaaS account, no phone-home, no ads, no premium tier.
- * Version:           1.34.0
+ * Version:           1.34.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Tested up to:      7.1
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * CONSTANTS
  * ========================================================================= */
 
-define( 'TFLG_VERSION', '1.34.0' );
+define( 'TFLG_VERSION', '1.34.1' );
 define( 'TFLG_DB_VERSION', '8' );
 define( 'TFLG_PLUGIN_FILE', __FILE__ );
 define( 'TFLG_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -1002,6 +1002,13 @@ class TFLG_Util {
 
 class TFLG_DB {
 
+	/**
+	 * Upper bounds for the visitor-fed 404 log (see record_404_hit()).
+	 * The row cap is filterable via 'tflg_404_log_max_rows' (0 = no cap).
+	 */
+	const LOG_404_MAX_ROWS = 5000;
+	const LOG_404_MAX_PATH = 2000;
+
 	public static function links_table() {
 		global $wpdb;
 		return $wpdb->prefix . 'tflg_links';
@@ -1431,12 +1438,28 @@ class TFLG_DB {
 		global $wpdb;
 		$table = self::log_404_table();
 		$now   = current_time( 'mysql' );
+
+		// 1.34.1: this runs for ANY anonymous visitor, so both the size
+		// of one row and the number of rows have to be bounded here.
+		// Without this, requesting many distinct made-up paths (each
+		// one up to the web server's own URL length limit) grew this
+		// table by one row per request for the full 60-day retention
+		// window -- a cheap way to fill the site's database.
+		$path = TFLG_Util::truncate_utf8_safe( (string) $path, self::LOG_404_MAX_PATH );
+		$hash = md5( $path );
+		$max  = (int) apply_filters( 'tflg_404_log_max_rows', self::LOG_404_MAX_ROWS );
+		if ( $max > 0 ) {
+			$known = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE path_hash = %s", $hash ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			if ( ! $known && self::count_404_log() >= $max ) {
+				return; // Log is full: paths already in it keep counting, new ones wait until entries are dismissed or pruned.
+			}
+		}
 		$wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO {$table} (path_hash, path, referrer, hit_count, bot_hit_count, first_seen, last_seen) VALUES (%s, %s, %s, 1, %d, %s, %s) " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				. 'ON DUPLICATE KEY UPDATE hit_count = hit_count + 1, bot_hit_count = bot_hit_count + VALUES(bot_hit_count), last_seen = VALUES(last_seen), '
 				. "referrer = IF(VALUES(referrer) IS NOT NULL AND VALUES(referrer) != '', VALUES(referrer), referrer)",
-				md5( $path ),
+				$hash,
 				$path,
 				( '' !== (string) $referrer ) ? $referrer : null,
 				$is_bot ? 1 : 0,

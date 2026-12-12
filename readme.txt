@@ -4,7 +4,7 @@ Tags: broken links, link checker, maintenance, redirects, gutenberg
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.34.0
+Stable tag: 1.34.1
 License: Apache-2.0
 License URI: https://opensource.org/license/mit
 Donate link: https://buymeacoffee.com/echo.of.the.strings
@@ -80,6 +80,9 @@ None of this is independent, third-party verification. It's a description of wha
 4. Go to **Link Guardian → Dashboard** and click **Scan site now**.
 
 == Upgrade Notice ==
+
+= 1.34.1 =
+Security hardening: the 404 log, which any visitor can feed, is now capped (5000 paths, 2000 characters per path) so it cannot be used to fill the database. Recommended for everyone.
 
 = 1.34.0 =
 The notification e-mail after a scheduled scan now lists up to 10 of the broken URLs. No database or settings changes.
@@ -178,6 +181,10 @@ considered, not a promise.
 * Every test in this codebase was written by the same person who wrote the code it tests. That catches a real, wide range of mistakes, but it's not the same thing as independent review — a test author tends to test the cases they already thought of when writing the code, not necessarily the ones a different, unfamiliar user would actually hit. If something here behaves wrong on your site, that gap is almost certainly why — please open a support thread; that's exactly the kind of thing internal testing alone can't find.
 
 == Changelog ==
+
+= 1.34.1 =
+* Security: the 404 log is written on behalf of any anonymous visitor, and until now neither the number of logged paths nor the length of one path was bounded, so requesting many distinct made-up addresses added one row per request for the whole 60-day retention window. The log now keeps at most 5000 distinct paths (filter `tflg_404_log_max_rows`; 0 removes the cap) and stores at most 2000 characters of a path. When the log is full, paths already in it keep counting and new ones are skipped until entries are dismissed or pruned. Redirect rules are not affected.
+* Tested only with a stand-alone PHP script (`tests/log404.test.php`) that runs the method against a stub database object; NOT exercised on a real WordPress.
 
 = 1.34.0 =
 * The notification e-mail sent after a scheduled scan now lists up to 10 of the broken URLs (then "... and N more") before the link to the full list. Control characters are removed from every URL before it goes into the plain-text message and URLs longer than 200 characters are shortened. With no broken URLs to list, the message is the same as before. No setting, table or option was added or changed.
