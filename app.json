@@ -2,8 +2,8 @@
   "schema": 1,
   "slug": "trade-free-link-guardian",
   "name": "Trade-Free Link Guardian",
-  "version": "2.3.4",
-  "updated": "2026-11-30",
+  "version": "2.3.5",
+  "updated": "2026-12-13",
   "description": "Offline, single-file link checker and fixer: finds http links, tracking parameters, malformed URLs and inconsistencies in HTML, Markdown, WXR and sitemap files. No tracking, no network.",
   "egress": [],
   "permissions": [
@@ -13,8 +13,8 @@
     "WebGL"
   ],
   "storageKeys": [],
-  "sizeBytes": 733736,
-  "sha256": "7996716f5300fa69da92a15960258f0575e9b71ea90fa07980a1c58302297032",
+  "sizeBytes": 733743,
+  "sha256": "387c2f9a66b516cc283e7afa623d03b0a87a057dff9c7a0e81b9c60a4b7442bb",
   "csp": {
     "present": true,
     "directives": {

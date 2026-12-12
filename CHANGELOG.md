@@ -2,6 +2,11 @@
 
 Format SemVer (MAJOR.MINOR.PATCH). Versiunea de aici este a aplicației web / depozitului; pluginul WordPress are versiune proprie (1.33.1) în `readme.txt`.
 
+## 2.3.5 — 2026-12-13
+
+- Reparat: pagina aplicației web nu mai pornea. După modificarea textului de licență din scriptul principal, hash-ul lui SHA-256 nu mai fusese recalculat în Content-Security-Policy, așa că browserul bloca tot scriptul aplicației. Hash-ul a fost recalculat (`fixcsp`); verificat în Chrome headless: fără încălcări CSP, fără erori în consolă.
+- Plugin 1.34.1 (securitate): jurnalul 404, alimentat de orice vizitator anonim, are acum plafon — cel mult 5000 de căi distincte (filtrul `tflg_404_log_max_rows`) și cel mult 2000 de caractere pe cale. Înainte, cereri către multe adrese inexistente diferite adăugau câte un rând la fiecare cerere, timp de 60 de zile, și puteau umple baza de date a site-ului. Test nou: `tests/log404.test.php` (obiect `$wpdb` fals; nerulat pe un WordPress real).
+
 ## 2.3.4 — 2026-11-30
 
 fff-kit 1.8.2 + fff-texturi 1.2.0: bara de distribuire strânsă implicit pe orice ecran; «Buy Me a Coffee» apare după câteva minute de utilizare activă, fără să acopere alte elemente; contrast garantat (WCAG) pentru textul de pe texturile fractale.
