@@ -2,6 +2,10 @@
 
 Format SemVer (MAJOR.MINOR.PATCH). Versiunea de aici este a aplicației web / depozitului; pluginul WordPress are versiune proprie (1.33.1) în `readme.txt`.
 
+## Nereleasat
+
+- Teste: `tests/i18n-parity.test.mjs` verifică paritatea cheilor de traducere între limbi în `index.html` și existența celor 8 fișiere README. Notă: `tests/readme-txt.test.mjs` raportează o nepotrivire de licență între `readme.txt` (Apache-2.0) și antetul pluginului (MIT); nu a fost modificată (decizie de licențiere a proprietarului).
+
 ## 2.3.5 — 2026-12-13
 
 - Reparat: pagina aplicației web nu mai pornea. După modificarea textului de licență din scriptul principal, hash-ul lui SHA-256 nu mai fusese recalculat în Content-Security-Policy, așa că browserul bloca tot scriptul aplicației. Hash-ul a fost recalculat (`fixcsp`); verificat în Chrome headless: fără încălcări CSP, fără erori în consolă.
