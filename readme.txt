@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 1.34.1
 License: Apache-2.0
-License URI: https://opensource.org/license/mit
+License URI: https://www.apache.org/licenses/LICENSE-2.0
 Donate link: https://buymeacoffee.com/echo.of.the.strings
 
 Finds broken links in posts, pages, menus and widgets, fixes what can be fixed deterministically, and helps resolve the rest, on your own server.

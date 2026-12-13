@@ -9,8 +9,8 @@
  * Tested up to:      7.1
  * Author:            Alexandru-Ionuț Chiuță
  * Author URI:        https://trom.tf/
- * License:           MIT
- * License URI:       https://opensource.org/license/mit
+ * License:           Apache-2.0
+ * License URI:       https://www.apache.org/licenses/LICENSE-2.0
  * Text Domain:       trade-free-link-guardian
  *
  * Trade-free, by design:
