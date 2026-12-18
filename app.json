@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "slug": "trade-free-link-guardian",
+  "slug": "Trade-Free-Link-Guardian",
   "name": "Trade-Free Link Guardian",
   "version": "2.3.5",
   "updated": "2026-12-13",
@@ -13,8 +13,8 @@
     "WebGL"
   ],
   "storageKeys": [],
-  "sizeBytes": 766295,
-  "sha256": "90afea64eaf381364eaeb99c2814365a546f087044e61f4d4dbd0aca3b3e3408",
+  "sizeBytes": 766482,
+  "sha256": "58df6e53aaab4c507f8f5f4e723e080c55b8d4bbb79cc05a2195078abe0df58e",
   "csp": {
     "present": true,
     "directives": {
@@ -89,5 +89,16 @@
       "bridge"
     ]
   },
-  "selfSerializing": false
+  "selfSerializing": false,
+  "quality": {
+    "scores": {
+      "perf": 62,
+      "a11y": 100,
+      "bp": 100,
+      "seo": 91
+    },
+    "date": "2026-12-18",
+    "tool": "Lighthouse 12.8.2",
+    "note": "emulare mobil, rețea 4G încetinită, server local fără compresie"
+  }
 }
