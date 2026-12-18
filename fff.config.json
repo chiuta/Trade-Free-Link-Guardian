@@ -1,13 +1,1 @@
-{
- "quality": {
-  "scores": {
-   "perf": 1,
-   "a11y": 100,
-   "bp": 0,
-   "seo": 91
-  },
-  "date": "2026-12-18",
-  "tool": "Lighthouse 12.8.2",
-  "note": "emulare mobil, rețea 4G încetinită, server local fără compresie"
- }
-}
+{}

@@ -13,8 +13,8 @@
     "WebGL"
   ],
   "storageKeys": [],
-  "sizeBytes": 764864,
-  "sha256": "35e14dea013fbac3fb29e7baf116bcae8f9ecd7e47b144bf8827ea2b3aeea59e",
+  "sizeBytes": 764680,
+  "sha256": "63526c31f9870d04a4617af760c19cdc947e6821a1a560da1118c263e1d1bb85",
   "csp": {
     "present": true,
     "directives": {
@@ -89,16 +89,5 @@
       "bridge"
     ]
   },
-  "selfSerializing": false,
-  "quality": {
-    "scores": {
-      "perf": 1,
-      "a11y": 100,
-      "bp": 0,
-      "seo": 91
-    },
-    "date": "2026-12-18",
-    "tool": "Lighthouse 12.8.2",
-    "note": "emulare mobil, rețea 4G încetinită, server local fără compresie"
-  }
+  "selfSerializing": false
 }
