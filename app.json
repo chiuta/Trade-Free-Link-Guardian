@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "slug": "Trade-Free-Link-Guardian",
+  "slug": "trade-free-link-guardian",
   "name": "Trade-Free Link Guardian",
   "version": "2.3.5",
   "updated": "2026-12-13",
@@ -13,13 +13,13 @@
     "WebGL"
   ],
   "storageKeys": [],
-  "sizeBytes": 770241,
-  "sha256": "bdfab879cdce5064910794e78b08fc9755e0e8d5a058fbea81de3d82d82d61fb",
+  "sizeBytes": 771085,
+  "sha256": "cb4ce75b0bfc572585ee35be23c51e1f8d80d24106575853d654d92e102d0846",
   "csp": {
     "present": true,
     "directives": {
       "default-src": "'none'",
-      "script-src": "'self' sha256×8",
+      "script-src": "'self' sha256×9",
       "style-src": "'unsafe-inline'",
       "img-src": "'self' data:",
       "connect-src": "'none'",
