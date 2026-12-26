@@ -2,6 +2,10 @@
 
 Format SemVer (MAJOR.MINOR.PATCH). Versiunea de aici este a aplicației web / depozitului; pluginul WordPress are versiune proprie (1.33.1) în `readme.txt`.
 
+## 2.4.0 — 2026-12-26
+
+- Actualizare automată v2: bara „Este disponibilă o versiune nouă” apare în cele 8 limbi ale interfeței, versiunea nouă se caută la deschidere și la revenirea în filă, iar orice republicare a paginii (nu doar schimbarea numărului de versiune) e detectată; pagina se reîncarcă doar după „Actualizează”.
+
 ## 2.3.5 — 2026-12-13
 
 - Reparat: pagina aplicației web nu mai pornea. După modificarea textului de licență din scriptul principal, hash-ul lui SHA-256 nu mai fusese recalculat în Content-Security-Policy, așa că browserul bloca tot scriptul aplicației. Hash-ul a fost recalculat (`fixcsp`); verificat în Chrome headless: fără încălcări CSP, fără erori în consolă.
