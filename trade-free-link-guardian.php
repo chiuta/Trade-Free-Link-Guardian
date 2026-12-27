@@ -35,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * ========================================================================= */
 
 define( 'TFLG_VERSION', '1.34.1' );
-define( 'TFLG_DB_VERSION', '8' );
+define( 'TFLG_DB_VERSION', '9' );
 define( 'TFLG_PLUGIN_FILE', __FILE__ );
 define( 'TFLG_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TFLG_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -1091,6 +1091,7 @@ class TFLG_DB {
 			anchor_text VARCHAR(255) NULL,
 			attr_source VARCHAR(10) NOT NULL DEFAULT 'html',
 			raw_url TEXT NOT NULL,
+			current_raw TEXT NULL,
 			scan_run BIGINT UNSIGNED NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			KEY link_id (link_id),
@@ -1287,6 +1288,11 @@ class TFLG_DB {
 			)
 		);
 		return (int) $link_id;
+	}
+
+	public static function set_occurrence_current( $occurrence_id, $url ) {
+		global $wpdb;
+		$wpdb->update( self::occurrences_table(), array( 'current_raw' => $url ), array( 'id' => $occurrence_id ), array( '%s' ), array( '%d' ) );
 	}
 
 	public static function insert_occurrence( $link_id, $source_type, $source_id, $source_key, $source_label, $anchor_text, $attr_source, $raw_url, $scan_run ) {
@@ -3597,11 +3603,27 @@ class TFLG_Fixer {
 		$old_url     = $link->url;
 		$occurrences = TFLG_DB::get_occurrences_for_link( $link_id );
 		$affected    = 0;
+		$done        = array();
 
 		foreach ( $occurrences as $occ ) {
-			if ( self::rewrite_occurrence_url( $occ, $occ->raw_url, $new_url ) ) {
+			// What the content holds now: raw_url is the as-found original
+			// and goes stale after the first rewrite.
+			$current = self::current_raw( $occ );
+			$key     = implode( "\n", array( $occ->source_type, $occ->source_id, $occ->source_key, $occ->attr_source, $current ) );
+			if ( ! isset( $done[ $key ] ) ) {
+				$done[ $key ] = self::rewrite_occurrence_url( $occ, $current, $new_url );
+			}
+			if ( $done[ $key ] ) {
+				TFLG_DB::set_occurrence_current( $occ->id, $new_url );
 				++$affected;
 			}
+		}
+
+		if ( 0 === $affected ) {
+			return array(
+				'success' => false,
+				'message' => __( 'Nothing was changed in the content. Run a new scan and try again.', 'trade-free-link-guardian' ),
+			);
 		}
 
 		$new_link_id = TFLG_DB::replace_link_url( $link_id, $new_url );
@@ -3625,6 +3647,10 @@ class TFLG_Fixer {
 			'new_url'  => $new_url,
 			'affected' => $affected,
 		);
+	}
+
+	protected static function current_raw( $occ ) {
+		return isset( $occ->current_raw ) && '' !== (string) $occ->current_raw ? $occ->current_raw : $occ->raw_url;
 	}
 
 	public static function rewrite_occurrence_url( $occ, $old_raw, $new_url ) {
@@ -3784,6 +3810,12 @@ class TFLG_Fixer {
 				++$affected;
 			}
 		}
+		if ( 0 === $affected ) {
+			return array(
+				'success' => false,
+				'message' => __( 'Nothing was changed in the content. Run a new scan and try again.', 'trade-free-link-guardian' ),
+			);
+		}
 		TFLG_DB::update_link( $link_id, array( 'fix_status' => 'unlinked' ) );
 		TFLG_DB::insert_fixlog( $link_id, $link->url, null, 'unlink', $affected );
 		return array(
@@ -3798,7 +3830,7 @@ class TFLG_Fixer {
 			if ( ! $post ) {
 				return false;
 			}
-			$new_content = self::unlink_url_in_html( $post->post_content, $occ->raw_url );
+			$new_content = self::unlink_url_in_html( $post->post_content, self::current_raw( $occ ) );
 			if ( null === $new_content || $new_content === $post->post_content ) {
 				return false;
 			}
@@ -3810,7 +3842,7 @@ class TFLG_Fixer {
 		}
 		if ( 'widget' === $occ->source_type ) {
 			$content     = TFLG_Scanner::get_widget_content( $occ->source_key, $occ->source_id );
-			$new_content = self::unlink_url_in_html( $content, $occ->raw_url );
+			$new_content = self::unlink_url_in_html( $content, self::current_raw( $occ ) );
 			if ( null === $new_content || $new_content === $content ) {
 				return false;
 			}
@@ -3820,59 +3852,54 @@ class TFLG_Fixer {
 	}
 
 	/**
-	 * Tree-aware unwrap via DOMDocument: keeps any markup that was inside
-	 * the anchor (bold text, an image, etc.) rather than flattening it to
-	 * plain text. Falls back to a careful regex if ext-dom is unavailable.
+	 * Cuts only the matching <a ...> start tags and their </a> out of the
+	 * original string; every other byte stays as it was. The document is
+	 * never re-serialised. Returns null (nothing to save) when no anchor
+	 * matches or a matching one is not closed.
 	 */
 	public static function unlink_url_in_html( $html, $url ) {
-		if ( ! class_exists( 'DOMDocument' ) ) {
-			$quoted = preg_quote( $url, '#' );
-			$result = preg_replace( '#<a\s[^>]*href=["\']' . $quoted . '["\'][^>]*>(.*?)</a>#is', '$1', $html, -1, $count );
-			return ( $count > 0 && null !== $result ) ? $result : null;
-		}
-
-		$doc  = new DOMDocument();
-		$prev = libxml_use_internal_errors( true );
-		$doc->loadHTML(
-			'<?xml encoding="UTF-8"?><div id="tflg-root">' . $html . '</div>',
-			LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NOBLANKS
-		);
-		libxml_clear_errors();
-		libxml_use_internal_errors( $prev );
-
-		$xpath   = new DOMXPath( $doc );
-		$nodes   = $xpath->query( '//a[@href]' );
-		$changed = false;
-
-		foreach ( $nodes as $node ) {
-			if ( $node->getAttribute( 'href' ) !== $url ) {
-				continue;
-			}
-			$parent = $node->parentNode;
-			if ( ! $parent ) {
-				continue;
-			}
-			while ( $node->firstChild ) {
-				$parent->insertBefore( $node->firstChild, $node );
-			}
-			$parent->removeChild( $node );
-			$changed = true;
-		}
-
-		if ( ! $changed ) {
+		// Comments and script/style are matched first so tags inside them are skipped.
+		$token = '#<!--.*?-->|<(script|style|textarea)\b.*?</\1\s*>|</a\s*>|<[a-z][^\s/>]*(?:\s+|/|[^\s/>=]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?)*>#is';
+		if ( ! preg_match_all( $token, $html, $matches, PREG_OFFSET_CAPTURE ) ) {
 			return null;
 		}
-
-		$root_list = $xpath->query( '//div[@id="tflg-root"]' );
-		$root      = $root_list->length ? $root_list->item( 0 ) : null;
-		if ( ! $root ) {
+		$cuts = array();
+		$open = null;
+		foreach ( $matches[0] as $m ) {
+			list( $tag, $at ) = $m;
+			if ( 0 === strpos( $tag, '</' ) ) {
+				if ( null !== $open ) {
+					$cuts[] = $open;
+					$cuts[] = array( $at, strlen( $tag ) );
+					$open   = null;
+				}
+				continue;
+			}
+			if ( ! preg_match( '#^<a[\s/>]#i', $tag ) ) {
+				continue;
+			}
+			if ( null !== $open ) {
+				return null;
+			}
+			preg_match_all( '#[\s/]([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?#s', substr( $tag, 2, -1 ), $attrs, PREG_SET_ORDER );
+			foreach ( $attrs as $attr ) {
+				if ( 'href' !== strtolower( $attr[1] ) ) {
+					continue;
+				}
+				$value = isset( $attr[4] ) ? $attr[4] : ( isset( $attr[3] ) && '' !== $attr[3] ? $attr[3] : ( isset( $attr[2] ) ? $attr[2] : '' ) );
+				if ( trim( html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) === $url ) {
+					$open = array( $at, strlen( $tag ) );
+				}
+				break;
+			}
+		}
+		if ( null !== $open || ! $cuts ) {
 			return null;
 		}
-		$inner = '';
-		foreach ( $root->childNodes as $child ) {
-			$inner .= $doc->saveHTML( $child );
+		foreach ( array_reverse( $cuts ) as $cut ) {
+			$html = substr_replace( $html, '', $cut[0], $cut[1] );
 		}
-		return $inner;
+		return $html;
 	}
 
 	public static function restore_trashed_post( $link_id ) {
