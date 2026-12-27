@@ -7480,7 +7480,7 @@ dialog.fff-p2p .fff-p2p-warn{background:#3b2f0e;color:#ffe9b0;border-color:#d9a4
 <meta name="application-version" content="2.4.1">
 <meta name="last-updated" content="2026-12-27">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Vi9bsR9Lvi880DOUif4n6MIBGFJuiGIy9uhIHbsAsfM=' 'sha256-Xfi2lWpNsue3ofcSa6nKIqNj6Ud5N0Nl6+HJdsYSgNY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-2NeMjs9JZpQV5vypSp7x+Th0eYm2iaYrdV3HlO8RCDE=' 'sha256-ZSiXZ4lhbAY5iycMgLRqJH+MVuGrHF87GkpxH3TvYCU=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-7woBFMPddStoP+5pEUY6PIZTBUtEwxjDlfW84FV0Oa0=' 'sha256-t2Y7GT2Nvsg3lVCVzyo6k9/jO4On5ELgDwgXPBs3cFg=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Vi9bsR9Lvi880DOUif4n6MIBGFJuiGIy9uhIHbsAsfM=' 'sha256-Xfi2lWpNsue3ofcSa6nKIqNj6Ud5N0Nl6+HJdsYSgNY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-2NeMjs9JZpQV5vypSp7x+Th0eYm2iaYrdV3HlO8RCDE=' 'sha256-ZSiXZ4lhbAY5iycMgLRqJH+MVuGrHF87GkpxH3TvYCU=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-QRG2KsQaYuzLtI6WtYC+BWsKFGG8ogpaAdjY9dNyG9E=' 'sha256-t2Y7GT2Nvsg3lVCVzyo6k9/jO4On5ELgDwgXPBs3cFg=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Offline, single-file link checker and fixer: finds http links, tracking parameters, malformed URLs and inconsistencies in HTML, Markdown, WXR and sitemap files. No tracking, no network.">
@@ -9175,6 +9175,78 @@ function cdataOnly(s) {
   return out + ' '.repeat(s.length - last);
 }
 
+/* entitățile dintr-un URL: unitățile (entitate = bloc indivizibil) și textul decodat */
+var ENT_RE = /^&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/;
+function entUnits(raw) {
+  var out = [], i = 0, m;
+  while (i < raw.length) {
+    m = raw.charAt(i) === '&' ? ENT_RE.exec(raw.slice(i, i + 34)) : null;
+    if (m) { var d = decodeEnt(m[0]); out.push({a: i, b: i + m[0].length, d: d || m[0]}); i += m[0].length; }
+    else { out.push({a: i, b: i + 1, d: raw.charAt(i)}); i++; }
+  }
+  return out;
+}
+function decodeUrl(raw) { return raw.indexOf('&') < 0 ? raw : entUnits(raw).map(function (u) { return u.d; }).join(''); }
+/* rescrie numai bucata care diferă; restul șirului original rămâne caracter cu caracter */
+function escEdit(raw, f) {
+  var units = entUnits(raw), old = units.map(function (u) { return u.d; }).join('');
+  var i = 0, j = units.length, p = 0, q = 0;
+  while (i < j && f.substr(p, units[i].d.length) === units[i].d) { p += units[i].d.length; i++; }
+  while (j > i && f.length - q - units[j - 1].d.length >= p && f.substr(f.length - q - units[j - 1].d.length, units[j - 1].d.length) === units[j - 1].d) { q += units[j - 1].d.length; j--; }
+  var E = {'&': '&amp;', '"': '&quot;', "'": '&#39;', '<': '&lt;', '>': '&gt;'};
+  return [i < units.length ? units[i].a : raw.length, j > 0 ? units[j - 1].b : 0, f.slice(p, f.length - q).replace(/[&"'<>]/g, function (c) { return E[c]; })];
+}
+/* delimitatorul CSV (din primul rând) și ghilimelele devin spații, ca un URL să nu treacă dintr-o celulă în alta */
+function csvCells(plain, text) {
+  var first = text.split('\n')[0].replace(/"[^"]*"/g, ''), sep = ',', best = 0;
+  [',', ';', '\t'].forEach(function (c) { var n = first.split(c).length - 1; if (n > best) { best = n; sep = c; } });
+  var out = plain.split(''), quoted = false, start = true;
+  for (var i = 0; i < text.length; i++) {
+    var c = text.charAt(i);
+    if (quoted) { if (c === '"') { out[i] = ' '; if (text.charAt(i + 1) === '"') out[++i] = ' '; else quoted = false; } continue; }
+    if (c === sep) { out[i] = ' '; start = true; }
+    else if (c === '\n') start = true;
+    else if (c === '"' && start) { out[i] = ' '; quoted = true; start = false; }
+    else start = false;
+  }
+  return out.join('');
+}
+/* date serializate PHP: aplică modificările și recalculează s:N: (octeți UTF-8), inclusiv imbricat */
+function serFix(body, edits) {
+  var re = /s:(\d+):"/g, m, out = '', last = 0;
+  function splice(a, b) {
+    var t = body.slice(a, b);
+    edits.filter(function (e) { return e[0] >= a && e[1] <= b; }).sort(function (x, y) { return y[0] - x[0]; })
+      .forEach(function (e) { t = t.slice(0, e[0] - a) + e[2] + t.slice(e[1] - a); });
+    return t;
+  }
+  while ((m = re.exec(body))) {
+    var st = m.index + m[0].length, en = st, n = +m[1];
+    while (n > 0 && en < body.length) {
+      var cp = body.codePointAt(en);
+      n -= cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+      en += cp > 65535 ? 2 : 1;
+    }
+    if (n !== 0 || body.substr(en, 2) !== '";') continue;
+    var inner = serFix(body.slice(st, en), edits.filter(function (e) { return e[0] >= st && e[1] <= en; }).map(function (e) { return [e[0] - st, e[1] - st, e[2]]; }));
+    out += splice(last, m.index) + 's:' + utf8Len(inner) + ':"' + inner;
+    last = en; re.lastIndex = en + 2;
+  }
+  return out + splice(last, body.length);
+}
+function serMeta(text, edits) {
+  var re = /<wp:meta_value>\s*<!\[CDATA\[([\s\S]*?)\]\]>/g, m;
+  while ((m = re.exec(text))) {
+    if (!/^(?:[aO]:\d+:|s:\d+:")/.test(m[1])) continue;
+    var a = m.index + m[0].length - 3 - m[1].length, b = a + m[1].length;
+    var own = edits.filter(function (e) { return e[0] >= a && e[1] <= b; });
+    if (!own.length) continue;
+    edits = edits.filter(function (e) { return own.indexOf(e) < 0; });
+    edits.push([a, b, serFix(m[1], own.map(function (e) { return [e[0] - a, e[1] - a, e[2]]; }))]);
+  }
+  return edits;
+}
+
 function detectKind(name, text) {
   var m = /\.([a-z0-9]+)$/i.exec(name), ext = m ? m[1].toLowerCase() : '';
   var head = text.slice(0, 5000);
@@ -9236,7 +9308,7 @@ function extract(src, opts) {
     if (out.length >= MAX_LINKS) { src.capped = true; return; }
     var raw = text.slice(start, end);
     out.push({id: src.id + ':' + start, srcId: src.id, srcName: src.name, kind: k, start: start, end: end, raw: raw,
-      url: esc ? raw.replace(/&amp;/g, '&') : raw, esc: esc, anchor: anchor, line: lineOf(start)});
+      url: esc ? decodeUrl(raw) : raw, esc: esc, anchor: anchor, line: lineOf(start)});
     mask.push([start, end]);
   }
   var m;
@@ -9290,9 +9362,11 @@ function extract(src, opts) {
   else if (kind !== 'sitemap') plain = scan;
   if (plain !== null) {
     plain = maskRanges(plain, mask);
-    var bareRe = kind === 'csv' ? $fffRx("(?<![\\w.\\/@-])(?:https?:\\/\\/|www\\.)[^\\s<>\"'`,\\[\\]{}|\\\\^]+", "gi") : $fffRx("(?<![\\w.\\/@-])(?:https?:\\/\\/|www\\.)[^\\s<>\"'`\\[\\]{}|\\\\^]+", "gi");
+    if (kind === 'csv') plain = csvCells(plain, text);
+    var markup = kind === 'html' || kind === 'wxr';
+    var bareRe = $fffRx("(?<![\\w.\\/@-])(?:https?:\\/\\/|www\\.)[^\\s<>\"'`\\[\\]{}|\\\\^]+", "gi");
     while ((m = bareRe.exec(plain))) {
-      var u = m[0], end = u.length;
+      var u = markup ? m[0].split(/&(?:quot|lt|gt|apos|#0?3[49]|#x2[27]);/i)[0] : m[0], end = u.length;
       while (end > 0) {
         var ch = u.charAt(end - 1);
         if ('.,;:!?*_'.indexOf(ch) >= 0 || (ch === ')' && u.indexOf('(') < 0)) end--; else break;
@@ -9300,7 +9374,7 @@ function extract(src, opts) {
       u = u.slice(0, end);
       if (u.replace(/^(?:https?:\/\/|www\.)/i, '').length < 3) continue;
       var ctx = text.slice(Math.max(0, m.index - 40), m.index).replace(/\s+/g, ' ').trim();
-      push('bare', m.index, m.index + end, ctx, false);
+      push('bare', m.index, m.index + end, ctx, markup);
     }
   }
   out.sort(function (x, y) { return x.start - y.start || x.end - y.end; });
@@ -9899,12 +9973,15 @@ function renderLog() {
 
 function changedLinks(src) { return S.base.arr.filter(function (r) { return r.it.srcId === src.id && fixedUrl(r) !== r.raw; }); }
 function buildFixedText(src) {
-  var ch = changedLinks(src).sort(function (a, b) { return b.it.start - a.it.start; }), text = src.text;
-  ch.forEach(function (r) {
+  var ch = changedLinks(src), text = src.text;
+  var edits = ch.map(function (r) {
     var f = fixedUrl(r);
-    if (r.it.esc) f = f.replace(/&/g, '&amp;');
-    text = text.slice(0, r.it.start) + f + text.slice(r.it.end);
+    if (!r.it.esc) return [r.it.start, r.it.end, f];
+    var e = escEdit(r.it.raw, f);
+    return [r.it.start + e[0], r.it.start + e[1], e[2]];
   });
+  if (src.kind === 'wxr') edits = serMeta(text, edits);
+  edits.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (e) { text = text.slice(0, e[0]) + e[2] + text.slice(e[1]); });
   return {text: text, n: ch.length};
 }
 function renderOutput() {
